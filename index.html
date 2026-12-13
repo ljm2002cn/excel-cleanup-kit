@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>excel-cleanup-kit — 三个表格清洗命令</title>
+<meta name="description" content="合并、去重、对账：三个本地跑的表格清洗命令，原表不动，输出带说明页的 xlsx。多表合并 / 按列去重 / 两表对账。">
+<style>
+  :root{
+    --ink:#101a24; --ink2:#3b4d5e; --mut:#6b7f91;
+    --line:#e2e9f0; --bg:#f7f9fc; --card:#fff;
+    --brand:#1f6b45; --brand2:#2fb573; --accent:#ff6a3d; --code:#0f1720;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px}
+  header{padding:64px 0 40px;background:linear-gradient(180deg,#fff,#f7f9fc)}
+  .kicker{font-size:13px;letter-spacing:2px;color:var(--brand);font-weight:700;text-transform:uppercase}
+  h1{font-size:44px;line-height:1.2;letter-spacing:-1px;margin:14px 0 0;font-weight:850}
+  h1 span{color:var(--brand)}
+  .lede{margin-top:18px;font-size:19px;color:var(--ink2);max-width:640px}
+  .meta{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+  .pill{font-size:13px;color:var(--ink2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;margin-top:28px;background:var(--brand);color:#fff;
+    text-decoration:none;font-weight:800;font-size:17px;padding:15px 26px;border-radius:12px;
+    box-shadow:0 10px 24px rgba(31,107,69,.22);transition:.15s;
+  }
+  .cta:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(31,107,69,.28)}
+  .cta small{font-weight:600;opacity:.85;font-size:13px}
+  section{padding:44px 0;border-top:1px solid var(--line)}
+  h2{font-size:26px;letter-spacing:-.4px;margin-bottom:6px}
+  h2 .n{color:var(--muted);font-size:15px;font-weight:700;color:var(--mut);margin-right:8px}
+  .sub{color:var(--mut);font-size:15px;margin-bottom:18px}
+  pre{
+    background:var(--code);color:#dbe7f3;border-radius:12px;padding:16px 18px;overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;line-height:1.6;
+  }
+  pre .c{color:#7d93a8} pre .o{color:#5ce1a6} pre .k{color:#ffd15c}
+  .out{background:#0b1219;border:1px solid #1d2b39;border-radius:10px;padding:12px 16px;margin-top:10px;
+       color:#8fd6b4;font-family:"SF Mono",Menlo,monospace;font-size:13px;white-space:pre-wrap}
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px;background:#fff;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  th{background:#eef3f8;text-align:left;padding:10px 12px;font-size:13.5px;color:var(--ink2)}
+  td{padding:10px 12px;border-top:1px solid var(--line)}
+  td.mono{font-family:"SF Mono",Menlo,monospace;font-size:13.5px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .box b{display:block;font-size:15px;margin-bottom:4px}
+  .box span{font-size:14px;color:var(--mut)}
+  .note{margin-top:18px;background:#fff8ef;border:1px solid #f4dcc0;border-radius:12px;padding:14px 18px;font-size:14.5px;color:#6b4b23}
+  footer{padding:40px 0 64px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+  footer a{color:var(--brand);text-decoration:none;border-bottom:1px solid #cfe3d8}
+  @media(max-width:680px){h1{font-size:32px}.grid{grid-template-columns:1fr}section{padding:32px 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">open source · MIT · python</div>
+    <h1>三个命令，把脏表<span>洗干净</span></h1>
+    <p class="lede">多表按表头合并、按列去重（附重复明细）、两张表按 key 对账出差异表。本地跑，不联网、不上传，原表一个字节都不动，输出带说明页的 xlsx。</p>
+    <div class="meta">
+      <span class="pill">一个依赖 openpyxl</span>
+      <span class="pill">Python 3.8+</span>
+      <span class="pill">Windows / macOS / Linux</span>
+      <span class="pill">异常不静默丢</span>
+    </div>
+    <a class="cta" href="https://afdian.com/a/excel-cleanup" target="_blank" rel="noopener">
+      不想跑脚本？要成品报表 →
+      <small>¥9 / ¥28 / ¥48 · 当天交</small>
+    </a>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section>
+  <h2><span class="n">01</span>merge · 多张表按表头对齐合并</h2>
+  <p class="sub">这个月导出三张订单表，列名不完全一样，还多一列备注 —— 并成一张。</p>
+<pre><span class="c">$</span> python3 clean.py merge <span class="k">--in</span> samples/merge/in <span class="k">--out</span> /tmp/merged.xlsx</pre>
+  <div class="out">[merge] 文件 2 个 → 输入 6 行 → 输出 6 行 / 7 列
+  - 第一批订单.csv: 3 行
+  - 第二批订单.xlsx: 3 行
+[merge] 写出 /tmp/merged.xlsx</div>
+  <p class="sub" style="margin-top:14px">表头取并集，末尾自动加一列「来源文件」，方便抽查哪行来自哪张表。合并后顺手去重：加 <code>--dedupe-on 订单号</code>，输出去掉 1 行。</p>
+</section>
+
+<section>
+  <h2><span class="n">02</span>dedupe · 按指定列去重，输出重复明细</h2>
+  <p class="sub">判重前会先标准化键值：去前后空格、全角转半角、英文统一大写。</p>
+<pre><span class="c">$</span> python3 clean.py dedupe <span class="k">--in</span> samples/dedupe/in/orders.csv <span class="k">--keys</span> 订单号 <span class="k">--out</span> /tmp/deduped.xlsx</pre>
+  <div class="out">[dedupe] 输入 7 行 → 输出 4 行，删掉重复 3 行（判重键：订单号）
+[dedupe] 写出 /tmp/deduped.xlsx</div>
+  <table>
+    <tr><th>原始写法</th><th>标准化后</th><th>为什么</th></tr>
+    <tr><td class="mono"> A1001 </td><td class="mono">A1001</td><td>前后空格</td></tr>
+    <tr><td class="mono">Ａ1002</td><td class="mono">A1002</td><td>全角字符</td></tr>
+    <tr><td class="mono">a1002</td><td class="mono">A1002</td><td>小写</td></tr>
+  </table>
+  <p class="sub" style="margin-top:14px">被删的行不会消失 —— 全部列在「重复明细」页，带原行号和它重复的是哪一行。</p>
+</section>
+
+<section>
+  <h2><span class="n">03</span>recon · 两张表按 key 对账</h2>
+  <p class="sub">平台账单和后台订单对不上，要知道具体差在哪几单。</p>
+<pre><span class="c">$</span> python3 clean.py recon \
+    <span class="k">--left</span> samples/recon/in/platform.xlsx \
+    <span class="k">--right</span> samples/recon/in/backend.xlsx \
+    <span class="k">--key</span> 订单号 <span class="k">--amount</span> 金额 <span class="k">--out</span> /tmp/recon.xlsx</pre>
+  <div class="out">[recon] 左侧 5 个键 / 右侧 6 个键 → 差异表 7 行
+[recon] 一致 2 · 金额不符 2 · 仅左侧 1 · 仅右侧 2
+[recon] 写出 /tmp/recon.xlsx</div>
+  <table>
+    <tr><th>订单号</th><th>差异类型</th><th>左侧</th><th>右侧</th><th>差额(左-右)</th></tr>
+    <tr><td class="mono">A1001</td><td>金额不符</td><td class="mono">104.82</td><td class="mono">118.00</td><td class="mono">-13.18</td></tr>
+    <tr><td class="mono">A1003</td><td>仅左侧有</td><td class="mono">51.92</td><td class="mono">—</td><td class="mono">—</td></tr>
+    <tr><td class="mono">A1005</td><td>金额不符</td><td class="mono">132.90</td><td class="mono">0.00</td><td class="mono">132.90</td></tr>
+    <tr><td class="mono">A1008</td><td>仅右侧有</td><td class="mono">—</td><td class="mono">55.00</td><td class="mono">—</td></tr>
+  </table>
+  <p class="sub" style="margin-top:14px">差额一律「左 − 右」；≤0.01 算一致；一边没有的金额填「—」不填 0（填 0 会让「仅一边有」看起来像「金额不符」）。</p>
+</section>
+
+<section>
+  <h2><span class="n">04</span>三条共同点</h2>
+  <div class="grid">
+    <div class="box"><b>原表不动</b><span>只读输入，结果写到 --out 指定的新文件</span></div>
+    <div class="box"><b>带说明页</b><span>每个 xlsx 都有一页写清做了什么、输入几行、输出几行</span></div>
+    <div class="box"><b>异常不静默丢</b><span>删掉的行、对账差异全部单列出来给你核对</span></div>
+    <div class="box"><b>不联网</b><span>不上传、不登录，数据不离开你的电脑</span></div>
+  </div>
+  <div class="note">
+    <b>日期不自动推断。</b> <code>05/01/2026</code> 是 1 月 5 日还是 5 月 1 日，脚本不知道也不替你决定 —— 这类歧义必须你自己确认。宁可不动，也不猜错。
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding:0">
+    <p><b>样例数据全部自造</b>（人名只留姓），非客户交付，可放心看：<code>samples/*/expected/</code>。</p>
+    <p style="margin-top:8px">源码 MIT · <a href="https://github.com/ljm2002cn/excel-cleanup-kit" target="_blank" rel="noopener">github.com/ljm2002cn/excel-cleanup-kit</a></p>
+    <p style="margin-top:8px">要成品报表不想跑脚本 → <a href="https://afdian.com/a/excel-cleanup" target="_blank" rel="noopener">爱发电 · ¥9 / ¥28 / ¥48，当天交</a></p>
+  </div>
+</footer>
+</body>
+</html>
