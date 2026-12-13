@@ -144,7 +144,7 @@ python3 clean.py recon \
 
 上面三件事我都接人工单，**¥9 单表清洗 / ¥28 多表合并 / ¥48 对账差异表**，当天交，交付件是 xlsx（数据页 + 处理规则 + 说明）：
 
-**https://afdian.com/a/excel-cleanup**
+**https://afdian.com/item/c5765deaf6af11f199da52540083324c**
 
 样例数据全部自造、人名只留姓，非客户交付，可放心看：
 
