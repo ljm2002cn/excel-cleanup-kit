@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excel 去重且保持原有顺序（在线、本地、不重排）— excel-cleanup-kit</title>
+<meta name="description" content="在线给 Excel / CSV 去重，保留第一次出现的行、原有顺序不乱。可指定判重列，自动忽略前后空格、全角半角、大小写差异，并单独输出被删掉的重复明细。浏览器本地处理，不上传。">
+<link rel="canonical" href="https://ljm2002cn.github.io/excel-cleanup-kit/dedupe/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="../">excel-<b>cleanup</b>-kit</a>
+  <div class="links"><a href="../merge/">合并</a><a href="../dedupe/">去重</a><a href="../recon/">对账</a><a href="../clean/">清洗</a><a href="../mask/">脱敏</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">在线去重 · 保持顺序</div>
+  <h1>Excel 去重，<em>顺序不乱</em></h1>
+  <p class="lede">同一批数据导了两次、混着重复？传上来，按你指定的列判重：<strong>保留第一次出现的那一行，其余顺序原样不动</strong>。被删掉的行不会消失，全列在「重复明细」页给你核对。</p>
+  <p style="margin-top:14px"><span class="badge-local">🔒 浏览器本地处理 · 不上传服务器</span></p>
+</div></header>
+
+<div class="wrap">
+  <div class="tool">
+    <h2>去重工具</h2>
+    <p class="hint">传一个 .xlsx / .csv（读第一个工作表）。判重列留空 = 所有列一起比。</p>
+    <div class="drop" id="drop">点击选择文件，或把文件拖到这里<small>数据只在本页内存里处理</small></div>
+    <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv">
+    <div class="row">
+      <label class="field">按哪些列判重（逗号分隔，留空=全部列）
+        <input type="text" id="keys" placeholder="例如：订单号 或 订单号,商品">
+      </label>
+      <button class="act" id="run" disabled>去重</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="result" id="result">
+      <div class="stats" id="stats"></div>
+      <h3>去重后（前 50 行）</h3>
+      <div class="tblwrap" id="preview"></div>
+      <h3 style="margin-top:16px">被删掉的重复行</h3>
+      <div class="tblwrap" id="dups"></div>
+      <div class="row">
+        <button class="ghost" id="dlx">下载 .xlsx</button>
+        <button class="ghost" id="dlc">下载 .csv（仅去重后）</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="doc">
+    <h2>「保持顺序」是怎么做到的</h2>
+    <p>去重时按你原表的行序从头扫到尾，第一次见到某个键就留下，后面再出现的判为重复。所以输出的行序和原表一致，<strong>不会因为去重被打乱，也不会重新排序</strong>。</p>
+    <p style="margin-top:10px">判重前会先做键值标准化，下面这些会被当成同一个值：</p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden">
+      <tr><th style="text-align:left;background:#eef3f8;padding:9px 12px">原始写法</th><th style="text-align:left;background:#eef3f8;padding:9px 12px">标准化后</th><th style="text-align:left;background:#eef3f8;padding:9px 12px">原因</th></tr>
+      <tr><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>&nbsp;A1001&nbsp;</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>A1001</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)">前后空格</td></tr>
+      <tr><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>Ａ1002</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>A1002</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)">全角字符</td></tr>
+      <tr><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>a1002</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>A1002</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)">小写</td></tr>
+    </table>
+  </section>
+
+  <section class="doc">
+    <h2>常见问题</h2>
+    <details class="faq"><summary>去重后顺序会变吗？</summary><p>不会。保留每个键第一次出现的那一行，其余行按原顺序顺延，不排序。</p></details>
+    <details class="faq"><summary>怎么知道删了哪些行？</summary><p>下载的 xlsx 里有「重复明细」页，列出每条被删的行、它在原表的行号、以及它重复的是哪一行，逐条可核。</p></details>
+    <details class="faq"><summary>能只按一列判重吗？</summary><p>能。在「按哪些列判重」里填列名，比如只填<code>订单号</code>。留空则所有列一起比。</p></details>
+    <details class="faq"><summary>数据安全吗？</summary><p>全部在你浏览器里算，不上传、不联网。关掉页面数据就没了，我们这边不保存任何东西。</p></details>
+  </section>
+
+  <div class="cta">
+    <h2>数据太乱，想让人帮你整理？</h2>
+    <p>单表清洗 ¥9（含去重、列对齐、格式统一），多表合并 ¥28，对账差异 ¥48，当天交。</p>
+    <a class="btn" href="https://afdian.com/item/c5765deaf6af11f199da52540083324c" target="_blank" rel="noopener">去爱发电下单 · ¥9 / ¥28 / ¥48 <small>当天交</small></a>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <p>工具为本地处理，非客户交付。<a href="../">← 回到工具箱首页</a> · <a href="https://github.com/ljm2002cn/excel-cleanup-kit" target="_blank" rel="noopener">GitHub 源码（MIT）</a></p>
+</div></footer>
+
+<script src="../assets/xlsx.full.min.js"></script>
+<script src="../assets/tools.js"></script>
+<script src="../assets/ui.js"></script>
+<script>
+(function(){
+  var file=null,msg=document.getElementById('msg'),result=document.getElementById('result'),last=null;
+  var drop=document.getElementById('drop'),input=document.getElementById('file'),run=document.getElementById('run');
+  drop.onclick=function(){input.click();};
+  drop.ondragover=function(e){e.preventDefault();drop.classList.add('over');};
+  drop.ondragleave=function(){drop.classList.remove('over');};
+  drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);};
+  input.onchange=function(){setFile(input.files[0]);};
+  function setFile(f){ if(!f)return; file=f;
+    drop.innerHTML='已选 <b>'+UI.esc(f.name)+'</b><small>重新点这里可换文件</small>';
+    run.disabled=false; msg.style.display='none'; result.style.display='none'; }
+  run.onclick=async function(){
+    run.disabled=true;
+    try{
+      var t=await UI.readFile(file);
+      var keys=document.getElementById('keys').value.split(',').map(function(s){return s.trim();}).filter(Boolean);
+      var r=Tools.dedupe(t.header,t.rows,keys); last={header:t.header,kept:r.kept,dup:r.dup,dupHeader:r.dupHeader};
+      UI.showOK(msg,'去重完成：输入 '+r.stats.input+' 行 → 输出 '+r.stats.output+' 行，删掉重复 '+r.stats.removed+' 行（判重键：'+r.stats.keys+'）');
+      document.getElementById('stats').innerHTML=
+        '<div class="stat"><b>'+r.stats.input+'</b>输入行</div>'+
+        '<div class="stat"><b>'+r.stats.output+'</b>去重后</div>'+
+        '<div class="stat"><b>'+r.stats.removed+'</b>删掉重复</div>';
+      UI.renderTable(document.getElementById('preview'),t.header,r.kept,{max:50});
+      if(r.dup.length){ UI.renderTable(document.getElementById('dups'),r.dupHeader,r.dup,{max:50,markCol:function(){return 'bad';}}); }
+      else{ document.getElementById('dups').innerHTML='<p class="more">没有发现重复行。</p>'; }
+      result.style.display='block';
+    }catch(e){ UI.showErr(msg,e.message); }
+    run.disabled=false;
+  };
+  document.getElementById('dlx').onclick=function(){ if(last) UI.downloadXLSX(last.header,last.kept,'去重结果_'+Date.now()+'.xlsx','去重后',[{name:'重复明细',header:last.dupHeader,rows:last.dup}]); };
+  document.getElementById('dlc').onclick=function(){ if(last) UI.downloadCSV(last.header,last.kept,'去重结果_'+Date.now()+'.csv'); };
+})();
+</script>
+</body>
+</html>

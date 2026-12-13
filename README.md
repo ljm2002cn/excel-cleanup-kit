@@ -154,6 +154,22 @@ python3 clean.py recon \
 
 ---
 
+---
+
+## 在线版（浏览器本地跑，不上传）
+
+不想装 Python？这五个页面打开就能用，全部在你浏览器里本地算、文件不上传服务器：
+
+| 工具 | 对准的问题 | 链接 |
+|---|---|---|
+| 在线合并多个 Excel 表 | 几张表列名不一样，要并成一张 | [merge/](https://ljm2002cn.github.io/excel-cleanup-kit/merge/) |
+| Excel 去重且保持顺序 | 导重了，要按列去重但不打乱顺序 | [dedupe/](https://ljm2002cn.github.io/excel-cleanup-kit/dedupe/) |
+| 两张表对账差异 | 平台账单和后台订单对不上 | [recon/](https://ljm2002cn.github.io/excel-cleanup-kit/recon/) |
+| 批量清洗格式与空行 | 前后空格、全角半角、空行、金额格式 | [clean/](https://ljm2002cn.github.io/excel-cleanup-kit/clean/) |
+| 身份证 / 手机号脱敏 | 名单要发出去，先打码 | [mask/](https://ljm2002cn.github.io/excel-cleanup-kit/mask/) |
+
+每个页面都有入口回到 [工具箱首页](https://ljm2002cn.github.io/excel-cleanup-kit/)。
+
 ## License
 
 MIT. 拿去改、拿去用，不用问我。

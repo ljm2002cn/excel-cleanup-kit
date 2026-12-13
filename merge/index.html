@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>在线合并多个 Excel 表（浏览器本地合并，不上传）— excel-cleanup-kit</title>
+<meta name="description" content="在线把多个 Excel / CSV 表合并成一张：表头自动对齐取并集，多出的列留空，自动加「来源文件」列。全程在浏览器本地处理，文件不上传服务器，原表不改。">
+<link rel="canonical" href="https://ljm2002cn.github.io/excel-cleanup-kit/merge/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="../">excel-<b>cleanup</b>-kit</a>
+  <div class="links"><a href="../merge/">合并</a><a href="../dedupe/">去重</a><a href="../recon/">对账</a><a href="../clean/">清洗</a><a href="../mask/">脱敏</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">在线合并 · 多表合一</div>
+  <h1>在线合并多个 <em>Excel 表</em></h1>
+  <p class="lede">几张表列名不完全一样？一起传上来，按表头自动对齐、取并集合并成一张，多出来的列留空，末尾自动加一列「来源文件」，方便回头查哪行来自哪张表。</p>
+  <p style="margin-top:14px"><span class="badge-local">🔒 浏览器本地处理 · 不上传服务器</span></p>
+</div></header>
+
+<div class="wrap">
+  <div class="tool">
+    <h2>合并工具</h2>
+    <p class="hint">支持 .xlsx / .xls / .csv，一次可选多个文件。每个文件读第一个工作表。</p>
+    <div class="drop" id="drop">点击选择文件，或把多个文件拖到这里<small>可多选 · 数据只在本页内存里处理</small></div>
+    <input type="file" id="file" multiple accept=".xlsx,.xls,.xlsm,.csv">
+    <div class="row">
+      <label class="field">合并后顺手去重（可选，按这些列，逗号分隔）
+        <input type="text" id="dedupeOn" placeholder="例如：订单号  留空=不去重">
+      </label>
+      <button class="act" id="run" disabled>合并</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="result" id="result">
+      <div class="stats" id="stats"></div>
+      <h3>预览（前 50 行）</h3>
+      <div class="tblwrap" id="preview"></div>
+      <div class="row">
+        <button class="ghost" id="dlx">下载 .xlsx</button>
+        <button class="ghost" id="dlc">下载 .csv</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="doc">
+    <h2>它是怎么合的</h2>
+    <ol>
+      <li>读每个文件的<strong>第一个工作表</strong>，取第一行当表头。</li>
+      <li>表头取<strong>并集</strong>：先出现的列在前，某个文件没有的列就留空。</li>
+      <li>每行末尾追加<strong>「来源文件」</strong>列，标清这行来自哪个文件。</li>
+      <li>可选：按你指定的列合并后去重，判重前会先去掉前后空格、全角转半角、英文统一大写。</li>
+      <li>输出一个 xlsx：<code>合并总表</code> 一页 + <code>合并说明</code> 一页（文件数、行数、表头并集）。</li>
+    </ol>
+  </section>
+
+  <section class="doc">
+    <h2>常见问题</h2>
+    <details class="faq"><summary>文件会传到你们服务器吗？</summary><p>不会。解析和合并都在你浏览器里用 JavaScript 完成，页面不发任何上传请求。断网也能用（页面本身加载完后）。</p></details>
+    <details class="faq"><summary>几个表的列顺序不一样可以吗？</summary><p>可以。按<strong>列名</strong>对齐，不看位置。列名一致的自动并到同一列，多出来的列在新表里留空。</p></details>
+    <details class="faq"><summary>表格有多个工作表怎么办？</summary><p>当前只合并每个文件的第一个工作表。需要把多个 sheet 也合进来，可以先把它们分别导出成多个文件再一起传上来。</p></details>
+    <details class="faq"><summary>能处理几万行吗？</summary><p>几万行在浏览器里没问题，取决于你的内存。超大表（十万行以上）建议用命令行版 <code>clean.py merge</code>，仓库里有。</p></details>
+  </section>
+
+  <div class="cta">
+    <h2>不想自己弄，要人帮你合好？</h2>
+    <p>多表合并 ¥28 起，单表清洗 ¥9、对账差异 ¥48，当天交，交付 xlsx + 处理规则 + 说明。</p>
+    <a class="btn" href="https://afdian.com/item/c5765deaf6af11f199da52540083324c" target="_blank" rel="noopener">去爱发电下单 · ¥9 / ¥28 / ¥48 <small>当天交</small></a>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <p>样例与工具均为本地处理，非客户交付；演示数据由脚本自造，人名只留姓。<a href="../">← 回到工具箱首页</a> · <a href="https://github.com/ljm2002cn/excel-cleanup-kit" target="_blank" rel="noopener">GitHub 源码（MIT）</a></p>
+</div></footer>
+
+<script src="../assets/xlsx.full.min.js"></script>
+<script src="../assets/tools.js"></script>
+<script src="../assets/ui.js"></script>
+<script>
+(function(){
+  var files=[], msg=document.getElementById('msg'), result=document.getElementById('result');
+  var drop=document.getElementById('drop'), input=document.getElementById('file'), run=document.getElementById('run');
+  var last=null;
+  drop.onclick=function(){input.click();};
+  drop.ondragover=function(e){e.preventDefault();drop.classList.add('over');};
+  drop.ondragleave=function(){drop.classList.remove('over');};
+  drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');setFiles(e.dataTransfer.files);};
+  input.onchange=function(){setFiles(input.files);};
+  function setFiles(fl){
+    files=Array.prototype.slice.call(fl||[]);
+    if(!files.length){run.disabled=true;return;}
+    drop.innerHTML='已选 <b>'+files.length+'</b> 个文件：'+files.map(function(f){return UI.esc(f.name);}).join('、')+'<small>重新点这里可换文件</small>';
+    run.disabled=false; msg.style.display='none'; result.style.display='none';
+  }
+  run.onclick=async function(){
+    run.disabled=true;
+    try{
+      var tables=[];
+      for(var i=0;i<files.length;i++){ tables.push(await UI.readFile(files[i])); }
+      var r=Tools.mergeTables(tables,{dedupeOn:document.getElementById('dedupeOn').value.trim()});
+      last=r;
+      UI.showOK(msg,'合并完成：'+r.stats.files+' 个文件 → 输入 '+r.stats.inputRows+' 行 → 输出 '+r.stats.outputRows+' 行 / '+r.stats.columns+' 列'+(r.stats.deduped?('（去重删掉 '+r.stats.deduped+' 行）'):''));
+      var s=r.stats;
+      document.getElementById('stats').innerHTML=
+        '<div class="stat"><b>'+s.files+'</b>输入文件</div>'+
+        '<div class="stat"><b>'+s.inputRows+'</b>输入行</div>'+
+        '<div class="stat"><b>'+s.outputRows+'</b>输出行</div>'+
+        '<div class="stat"><b>'+s.columns+'</b>列</div>'+
+        (s.deduped?'<div class="stat"><b>'+s.deduped+'</b>去重删除</div>':'');
+      UI.renderTable(document.getElementById('preview'),r.header,r.rows,{max:50});
+      result.style.display='block';
+    }catch(e){ UI.showErr(msg,e.message); }
+    run.disabled=false;
+  };
+  document.getElementById('dlx').onclick=function(){ if(last) UI.downloadXLSX(last.header,last.rows,'合并结果_'+Date.now()+'.xlsx','合并总表'); };
+  document.getElementById('dlc').onclick=function(){ if(last) UI.downloadCSV(last.header,last.rows,'合并结果_'+Date.now()+'.csv'); };
+})();
+</script>
+</body>
+</html>

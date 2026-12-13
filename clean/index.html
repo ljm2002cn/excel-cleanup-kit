@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>批量清洗 Excel 格式与空行（去首尾空格/全角转半角/删空行）— excel-cleanup-kit</title>
+<meta name="description" content="在线批量清洗 Excel / CSV：去掉单元格前后空格、合并多余空格、全角字符转半角、删除整行空白、清理金额数字格式。浏览器本地处理，不上传服务器，原表不改。">
+<link rel="canonical" href="https://ljm2002cn.github.io/excel-cleanup-kit/clean/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="../">excel-<b>cleanup</b>-kit</a>
+  <div class="links"><a href="../merge/">合并</a><a href="../dedupe/">去重</a><a href="../recon/">对账</a><a href="../clean/">清洗</a><a href="../mask/">脱敏</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">在线清洗 · 格式与空行</div>
+  <h1>批量清洗 Excel 的<em>格式和空行</em></h1>
+  <p class="lede">从别处导出的表格，单元格前后带空格、全角半角混着、中间夹着空行？一次清掉：去首尾空格、合并多余空格、全角转半角、删整行空白、把「金额 / 价格 / 费用」列清成数字。</p>
+  <p style="margin-top:14px"><span class="badge-local">🔒 浏览器本地处理 · 不上传服务器</span></p>
+</div></header>
+
+<div class="wrap">
+  <div class="tool">
+    <h2>清洗工具</h2>
+    <p class="hint">传一个 .xlsx / .csv（读第一个工作表）。清洗规则可以先勾选。</p>
+    <div class="drop" id="drop">点击选择文件，或把文件拖到这里<small>数据只在本页内存里处理</small></div>
+    <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv">
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="f2h" checked> 全角字符转半角</label>
+      <label class="chk"><input type="checkbox" id="col" checked> 合并多余空格</label>
+      <label class="chk"><input type="checkbox" id="blank" checked> 删除整行空白</label>
+      <label class="chk"><input type="checkbox" id="dropEmptyCol" checked> 删除整列为空</label>
+      <button class="act" id="run" disabled>清洗</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="result" id="result">
+      <div class="stats" id="stats"></div>
+      <h3>清洗后（前 50 行）</h3>
+      <div class="tblwrap" id="preview"></div>
+      <div class="row"><button class="ghost" id="dlx">下载 .xlsx</button><button class="ghost" id="dlc">下载 .csv</button></div>
+    </div>
+  </div>
+
+  <section class="doc">
+    <h2>会清哪些、不会清哪些</h2>
+    <ul>
+      <li><strong>会清：</strong>单元格前后空格、连续多个空格、全角英数与标点转半角、整行空白、整列空白；列名含「金额 / 价格 / 费用 / 单价」的列会把 <code>¥1,299.00</code>、<code>860元</code>、<code>1 599</code> 清成数字。</li>
+      <li><strong>不会动：</strong>你原来的列顺序、行顺序、中文内容；不会删有内容的行；不会替你判断哪行「算重复」。</li>
+      <li><strong>不做日期推断：</strong><code>05/01/2026</code> 是 1 月 5 日还是 5 月 1 日，脚本不知道也不猜，原样保留。</li>
+    </ul>
+  </section>
+
+  <section class="doc">
+    <h2>常见问题</h2>
+    <details class="faq"><summary>会改我原来的表吗？</summary><p>不会。原文件不碰，结果只在你点「下载」时生成一个新文件。</p></details>
+    <details class="faq"><summary>全角转半角会把中文标点也变了吗？</summary><p>只转全角的英文字母、数字和 ASCII 区标点（如全角逗号「，」转半角「,」）。中文字符不动。不想转就取消勾选。</p></details>
+    <details class="faq"><summary>空行怎么算？</summary><p>整行所有单元格都是空的才删。只要有一格有内容，这行就保留。</p></details>
+    <details class="faq"><summary>数据安全吗？</summary><p>全部在浏览器本地算，不上传、不联网。</p></details>
+  </section>
+
+  <div class="cta">
+    <h2>格式太乱、还想顺便去重合并？</h2>
+    <p>单表清洗 ¥9（含格式统一 + 去重 + 列对齐），多表合并 ¥28，对账 ¥48，当天交。</p>
+    <a class="btn" href="https://afdian.com/item/c5765deaf6af11f199da52540083324c" target="_blank" rel="noopener">去爱发电下单 · ¥9 / ¥28 / ¥48 <small>当天交</small></a>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <p>工具为本地处理，非客户交付。<a href="../">← 回到工具箱首页</a> · <a href="https://github.com/ljm2002cn/excel-cleanup-kit" target="_blank" rel="noopener">GitHub 源码（MIT）</a></p>
+</div></footer>
+
+<script src="../assets/xlsx.full.min.js"></script>
+<script src="../assets/tools.js"></script>
+<script src="../assets/ui.js"></script>
+<script>
+(function(){
+  var file=null,msg=document.getElementById('msg'),result=document.getElementById('result'),last=null;
+  var drop=document.getElementById('drop'),input=document.getElementById('file'),run=document.getElementById('run');
+  drop.onclick=function(){input.click();};
+  drop.ondragover=function(e){e.preventDefault();drop.classList.add('over');};
+  drop.ondragleave=function(){drop.classList.remove('over');};
+  drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);};
+  input.onchange=function(){setFile(input.files[0]);};
+  function setFile(f){ if(!f)return; file=f;
+    drop.innerHTML='已选 <b>'+UI.esc(f.name)+'</b><small>重新点这里可换文件</small>';
+    run.disabled=false; msg.style.display='none'; result.style.display='none'; }
+  run.onclick=async function(){
+    run.disabled=true;
+    try{
+      var t=await UI.readFile(file);
+      var numCols=t.header.filter(function(h){return /金额|价格|费用|单价|运费|毛利/.test(h);});
+      var r=Tools.clean(t.header,t.rows,{
+        fullToHalf:document.getElementById('f2h').checked,
+        collapseSpaces:document.getElementById('col').checked,
+        dropBlankRows:document.getElementById('blank').checked,
+        numCols:numCols
+      });
+      last=r;
+      UI.showOK(msg,'清洗完成：输入 '+r.stats.input+' 行 → 输出 '+r.stats.output+' 行；删空行 '+r.stats.blankRowsDropped+' 行；规范化单元格 '+r.stats.cellsNormalized+' 个'+(numCols.length?('；数字列：'+numCols.join('、')):''));
+      document.getElementById('stats').innerHTML=
+        '<div class="stat"><b>'+r.stats.input+'</b>输入行</div>'+
+        '<div class="stat"><b>'+r.stats.output+'</b>输出行</div>'+
+        '<div class="stat"><b>'+r.stats.blankRowsDropped+'</b>删空行</div>'+
+        '<div class="stat"><b>'+r.stats.cellsNormalized+'</b>规范化单元格</div>';
+      UI.renderTable(document.getElementById('preview'),r.header,r.rows,{max:50});
+      result.style.display='block';
+    }catch(e){ UI.showErr(msg,e.message); }
+    run.disabled=false;
+  };
+  document.getElementById('dlx').onclick=function(){ if(last) UI.downloadXLSX(last.header,last.rows,'清洗结果_'+Date.now()+'.xlsx','清洗后'); };
+  document.getElementById('dlc').onclick=function(){ if(last) UI.downloadCSV(last.header,last.rows,'清洗结果_'+Date.now()+'.csv'); };
+})();
+</script>
+</body>
+</html>

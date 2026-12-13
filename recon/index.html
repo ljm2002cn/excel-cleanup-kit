@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两张表对账差异（在线，输出仅A有/仅B有/金额不符）— excel-cleanup-kit</title>
+<meta name="description" content="在线对账：传两张表，按订单号等 key 匹配，输出「一致 / 金额不符 / 仅左侧有 / 仅右侧有」四类差异表并标出差额方向。浏览器本地处理，不上传服务器，不改任何一方金额。">
+<link rel="canonical" href="https://ljm2002cn.github.io/excel-cleanup-kit/recon/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="../">excel-<b>cleanup</b>-kit</a>
+  <div class="links"><a href="../merge/">合并</a><a href="../dedupe/">去重</a><a href="../recon/">对账</a><a href="../clean/">清洗</a><a href="../mask/">脱敏</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">在线对账 · 找差异</div>
+  <h1>两张表<em>对账</em>，差在哪一单</h1>
+  <p class="lede">平台账单和后台订单对不上？把两张表传上来，按订单号（或你指定的 key）逐个匹配，输出四类差异：一致、金额不符、仅左表有、仅右表有，并标出<strong>差额方向和金额</strong>。</p>
+  <p style="margin-top:14px"><span class="badge-local">🔒 浏览器本地处理 · 不上传服务器</span></p>
+</div></header>
+
+<div class="wrap">
+  <div class="tool">
+    <h2>对账工具</h2>
+    <p class="hint">左表 = 账单 / 甲方；右表 = 订单 / 乙方。各自读第一个工作表。</p>
+    <div class="row" style="margin-top:0">
+      <div class="drop" id="dropL" style="flex:1;min-width:220px">选择「左表」...<small>如：平台账单</small></div>
+      <div class="drop" id="dropR" style="flex:1;min-width:220px">选择「右表」...<small>如：后台订单</small></div>
+    </div>
+    <input type="file" id="fileL" accept=".xlsx,.xls,.xlsm,.csv">
+    <input type="file" id="fileR" accept=".xlsx,.xls,.xlsm,.csv">
+    <div class="row">
+      <label class="field">对账 key（列名）<input type="text" id="key" value="订单号"></label>
+      <label class="field">金额列（列名）<input type="text" id="amount" value="金额"></label>
+      <label class="field">容差 ±<input type="text" id="tol" value="0.01" style="min-width:90px"></label>
+      <button class="act" id="run" disabled>开始对账</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="result" id="result">
+      <div class="stats" id="stats"></div>
+      <h3>差异表 <span class="more" style="display:inline">红=需处理，绿=一致，灰=仅一边有</span></h3>
+      <div class="tblwrap" id="preview"></div>
+      <div class="row"><button class="ghost" id="dlx">下载 .xlsx</button><button class="ghost" id="dlc">下载 .csv</button></div>
+    </div>
+  </div>
+
+  <section class="doc">
+    <h2>差额怎么算、怎么判</h2>
+    <ul>
+      <li>差额一律<strong>「左 − 右」</strong>：负数=左表少，正数=左表多（或右表已冲销）。</li>
+      <li>差额绝对值 ≤ 容差（默认 0.01）算<strong>一致</strong>，浮点误差不算差异。</li>
+      <li>一边没有的金额填<strong>「—」不填 0</strong>——填 0 会让「仅一边有」看起来像「金额不符」。</li>
+      <li>同名 key 出现多次会自动求和后再比，避免一单拆多行的漏判。</li>
+      <li><strong>只标注差异，不改任何一方金额</strong>。要不要调账、怎么调，由你决定。</li>
+    </ul>
+  </section>
+
+  <section class="doc">
+    <h2>常见问题</h2>
+    <details class="faq"><summary>两张表列名不一样能对吗？</summary><p>能，只要它们的「订单号」列和「金额」列名字对应上即可。列名不同时，在上面把 key 和金额列名改成你实际的列名。</p></details>
+    <details class="faq"><summary>金额带 ¥ 和千分位怎么办？</summary><p>会自动清洗：<code>¥1,299.00</code>、<code>860元</code>、<code>1 599</code> 都能识别成数字再比。</p></details>
+    <details class="faq"><summary>数据会上传吗？</summary><p>不会。全部在浏览器本地算，不联网，关页面即清空。</p></details>
+    <details class="faq"><summary>对完想让人帮我核？</summary><p>点页尾按钮，¥48 对账差异表那档，当天交，含差异表 + 口径说明。</p></details>
+  </section>
+
+  <div class="cta">
+    <h2>账太复杂，想让人帮你对？</h2>
+    <p>对账差异表 ¥48，两方各 2,000 行内一个工作日出；多表合并 ¥28、单表清洗 ¥9。</p>
+    <a class="btn" href="https://afdian.com/item/c5765deaf6af11f199da52540083324c" target="_blank" rel="noopener">去爱发电下单 · ¥9 / ¥28 / ¥48 <small>当天交</small></a>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <p>工具为本地处理，非客户交付。<a href="../">← 回到工具箱首页</a> · <a href="https://github.com/ljm2002cn/excel-cleanup-kit" target="_blank" rel="noopener">GitHub 源码（MIT）</a></p>
+</div></footer>
+
+<script src="../assets/xlsx.full.min.js"></script>
+<script src="../assets/tools.js"></script>
+<script src="../assets/ui.js"></script>
+<script>
+(function(){
+  var L=null,R=null,msg=document.getElementById('msg'),result=document.getElementById('result'),last=null;
+  function wire(dropId,fileId,side){
+    var drop=document.getElementById(dropId),input=document.getElementById(fileId);
+    drop.onclick=function(){input.click();};
+    drop.ondragover=function(e){e.preventDefault();drop.classList.add('over');};
+    drop.ondragleave=function(){drop.classList.remove('over');};
+    drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0],drop,side);};
+    input.onchange=function(){setFile(input.files[0],drop,side);};
+  }
+  function setFile(f,drop,side){ if(!f)return; if(side==='L')L=f; else R=f;
+    drop.innerHTML='已选 <b>'+UI.esc(f.name)+'</b><small>重新点这里可换文件</small>';
+    document.getElementById('run').disabled=!(L&&R); msg.style.display='none'; result.style.display='none'; }
+  wire('dropL','fileL','L'); wire('dropR','fileR','R');
+  document.getElementById('run').onclick=async function(){
+    var btn=this; btn.disabled=true;
+    try{
+      var lt=await UI.readFile(L), rt=await UI.readFile(R);
+      var key=document.getElementById('key').value.trim()||'订单号';
+      var amt=document.getElementById('amount').value.trim()||'金额';
+      var tol=parseFloat(document.getElementById('tol').value); if(isNaN(tol))tol=0.01;
+      var r=Tools.recon(lt,rt,key,amt,tol); last=r;
+      UI.showOK(msg,'对账完成：左 '+r.stats.leftKeys+' 个键 / 右 '+r.stats.rightKeys+' 个键 → 差异表 '+r.stats.diffRows+' 行；一致 '+r.counts['一致']+' · 金额不符 '+r.counts['金额不符']+' · 仅左侧 '+r.counts['仅左侧有']+' · 仅右侧 '+r.counts['仅右侧有']);
+      document.getElementById('stats').innerHTML=
+        '<div class="stat"><b>'+r.counts['一致']+'</b>一致</div>'+
+        '<div class="stat"><b>'+r.counts['金额不符']+'</b>金额不符</div>'+
+        '<div class="stat"><b>'+r.counts['仅左侧有']+'</b>仅左侧有</div>'+
+        '<div class="stat"><b>'+r.counts['仅右侧有']+'</b>仅右侧有</div>';
+      UI.renderTable(document.getElementById('preview'),r.header,r.rows,{max:200,markCol:function(row){
+        return row[1]==='金额不符'?'bad':(row[1]==='一致'?'good':'dim');
+      }});
+      result.style.display='block';
+    }catch(e){ UI.showErr(msg,e.message); }
+    btn.disabled=false;
+  };
+  document.getElementById('dlx').onclick=function(){ if(!last)return;
+    var sum=[['差异类型','条数']].concat(Object.keys(last.counts).map(function(k){return [k,last.counts[k]];}));
+    UI.downloadXLSX(last.header,last.rows,'对账差异_'+Date.now()+'.xlsx','差异表',[{name:'汇总',header:sum[0],rows:sum.slice(1)}]);
+  };
+  document.getElementById('dlc').onclick=function(){ if(last) UI.downloadCSV(last.header,last.rows,'对账差异_'+Date.now()+'.csv'); };
+})();
+</script>
+</body>
+</html>

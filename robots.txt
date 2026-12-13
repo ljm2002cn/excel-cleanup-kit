@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ljm2002cn.github.io/excel-cleanup-kit/sitemap.xml

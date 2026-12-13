@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>身份证 / 手机号脱敏（在线，浏览器本地打码，不上传）— excel-cleanup-kit</title>
+<meta name="description" content="在线给 Excel / CSV 里的身份证号、手机号脱敏：自动识别列，身份证保留前6后4、手机号保留前3后4，中间打星号。也可以直接粘贴一段文字脱敏。全部本地处理，不上传服务器。">
+<link rel="canonical" href="https://ljm2002cn.github.io/excel-cleanup-kit/mask/">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="../">excel-<b>cleanup</b>-kit</a>
+  <div class="links"><a href="../merge/">合并</a><a href="../dedupe/">去重</a><a href="../recon/">对账</a><a href="../clean/">清洗</a><a href="../mask/">脱敏</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">在线脱敏 · 身份证 / 手机号</div>
+  <h1>身份证、手机号<em>脱敏打码</em></h1>
+  <p class="lede">要把名单发出去、又怕泄露个人隐私？传上来，自动认出哪些列是身份证、哪些是手机号，中间打星号：<strong>身份证保留前 6 后 4，手机号保留前 3 后 4</strong>。也可以直接粘一段文字脱敏。</p>
+  <p style="margin-top:14px"><span class="badge-local">🔒 浏览器本地处理 · 不上传服务器</span></p>
+</div></header>
+
+<div class="wrap">
+  <div class="tool">
+    <h2>方式一：传表格脱敏</h2>
+    <p class="hint">传一个 .xlsx / .csv，自动识别身份证 / 手机号列，识别出的列可以手动增减。</p>
+    <div class="drop" id="drop">点击选择文件，或把文件拖到这里<small>数据只在本页内存里处理，不上传</small></div>
+    <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv">
+    <div id="cols" style="margin-top:14px"></div>
+    <div class="row"><button class="act" id="run" disabled>脱敏</button></div>
+    <div class="msg" id="msg"></div>
+    <div class="result" id="result">
+      <div class="stats" id="stats"></div>
+      <h3>脱敏后（前 50 行）</h3>
+      <div class="tblwrap" id="preview"></div>
+      <div class="row"><button class="ghost" id="dlx">下载 .xlsx</button><button class="ghost" id="dlc">下载 .csv</button></div>
+    </div>
+  </div>
+
+  <div class="tool">
+    <h2>方式二：粘贴文字脱敏</h2>
+    <p class="hint">把一段含身份证 / 手机号的文字粘进来，直接输出打码后的文字，不经过服务器。</p>
+    <textarea id="txt" placeholder="例如：张三 13812345678 身份证 110101199003077777" style="width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;font-family:inherit"></textarea>
+    <div class="row"><button class="act" id="runTxt">文字脱敏</button><button class="ghost" id="copy">复制结果</button></div>
+    <div class="msg" id="msg2"></div>
+    <textarea id="out" readonly style="display:none;width:100%;min-height:110px;margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;font-family:inherit;background:#f7f9fc"></textarea>
+  </div>
+
+  <section class="doc">
+    <h2>打码规则（不可逆）</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden">
+      <tr><th style="text-align:left;background:#eef3f8;padding:9px 12px">类型</th><th style="text-align:left;background:#eef3f8;padding:9px 12px">原值</th><th style="text-align:left;background:#eef3f8;padding:9px 12px">脱敏后</th></tr>
+      <tr><td style="padding:8px 12px;border-top:1px solid var(--line)">身份证（18 位）</td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>110101199003077777</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>110101********7777</code></td></tr>
+      <tr><td style="padding:8px 12px;border-top:1px solid var(--line)">手机号（11 位）</td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>13812345678</code></td><td style="padding:8px 12px;border-top:1px solid var(--line)"><code>138****5678</code></td></tr>
+    </table>
+    <p style="margin-top:10px">只保留识别所需的前后位，中间替换成 <code>*</code>。原值不会留在输出里。识别前会先把全角数字转半角。</p>
+  </section>
+
+  <section class="doc">
+    <h2>常见问题</h2>
+    <details class="faq"><summary>会不会把我数据传走？</summary><p>不会。识别和打码都在你浏览器里完成，页面不上传任何文件、不联网。</p></details>
+    <details class="faq"><summary>能还原吗？</summary><p>不能。这是单向打码，输出里没有原始中间位数。要保留可还原的映射表需要另外做，本工具不做。</p></details>
+    <details class="faq"><summary>识别不准怎么办？</summary><p>上传后会列出它认出的列，你可以勾掉不想要的、补勾漏掉的列，再点脱敏。粘贴文字模式则按「18 位身份证 / 11 位手机号」自动识别。</p></details>
+    <details class="faq"><summary>表格里还有邮箱、银行卡要脱敏呢？</summary><p>本页只做身份证和手机号。邮箱、银行卡、姓名等更复杂的需求，点页尾按钮下单人工处理。</p></details>
+  </section>
+
+  <div class="cta">
+    <h2>名单要发出去，想让人帮你脱敏整理？</h2>
+    <p>单表清洗 ¥9 起（含脱敏 + 格式统一），多表合并 ¥28，对账 ¥48，当天交，原表不泄露。</p>
+    <a class="btn" href="https://afdian.com/item/c5765deaf6af11f199da52540083324c" target="_blank" rel="noopener">去爱发电下单 · ¥9 / ¥28 / ¥48 <small>当天交</small></a>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <p>工具为本地处理，非客户交付；演示数据为自造。<a href="../">← 回到工具箱首页</a> · <a href="https://github.com/ljm2002cn/excel-cleanup-kit" target="_blank" rel="noopener">GitHub 源码（MIT）</a></p>
+</div></footer>
+
+<script src="../assets/xlsx.full.min.js"></script>
+<script src="../assets/tools.js"></script>
+<script src="../assets/ui.js"></script>
+<script>
+(function(){
+  var file=null,msg=document.getElementById('msg'),result=document.getElementById('result'),last=null,tbl=null;
+  var drop=document.getElementById('drop'),input=document.getElementById('file'),run=document.getElementById('run');
+  drop.onclick=function(){input.click();};
+  drop.ondragover=function(e){e.preventDefault();drop.classList.add('over');};
+  drop.ondragleave=function(){drop.classList.remove('over');};
+  drop.ondrop=function(e){e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);};
+  input.onchange=function(){setFile(input.files[0]);};
+  async function setFile(f){ if(!f)return; file=f;
+    drop.innerHTML='已选 <b>'+UI.esc(f.name)+'</b><small>重新点这里可换文件</small>';
+    msg.style.display='none'; result.style.display='none';
+    try{
+      tbl=await UI.readFile(f);
+      var det=Tools.detectMaskColumns(tbl.header,tbl.rows);
+      var box=document.getElementById('cols');
+      if(!det.length){ box.innerHTML='<p class="more">没自动认出身份证 / 手机号列。可能格式不标准，可换「粘贴文字」方式，或检查数字里有没有夹字母空格。</p>'; }
+      else{
+        box.innerHTML='<div class="hint" style="margin-bottom:6px">认出这些列（取消勾选可排除）：</div>'+
+          det.map(function(c){return '<label class="chk" style="margin-right:16px"><input type="checkbox" class="mcol" value="'+c.index+'" checked> '+UI.esc(c.name)+'（'+c.type+'，'+c.hits+' 个）</label>';}).join('');
+      }
+      run.disabled=false;
+    }catch(e){ UI.showErr(msg,e.message); run.disabled=true; }
+  }
+  run.onclick=function(){
+    if(!tbl)return;
+    try{
+      var cols=Array.prototype.slice.call(document.querySelectorAll('.mcol:checked')).map(function(c){return parseInt(c.value,10);});
+      if(!cols.length){ UI.showErr(msg,'请至少勾选一列要脱敏的列。'); return; }
+      var r=Tools.maskRows(tbl.header,tbl.rows,cols); last=r;
+      UI.showOK(msg,'脱敏完成：处理 '+r.stats.columns.length+' 列，打码 '+r.stats.masked+' 个值（'+Object.keys(r.stats.per).map(function(k){return k+' '+r.stats.per[k];}).join('、')+'）');
+      document.getElementById('stats').innerHTML='<div class="stat"><b>'+r.stats.masked+'</b>打码值</div><div class="stat"><b>'+r.stats.columns.length+'</b>处理列</div>';
+      UI.renderTable(document.getElementById('preview'),r.header,r.rows,{max:50});
+      result.style.display='block';
+    }catch(e){ UI.showErr(msg,e.message); }
+  };
+  document.getElementById('dlx').onclick=function(){ if(last) UI.downloadXLSX(last.header,last.rows,'脱敏结果_'+Date.now()+'.xlsx','脱敏后'); };
+  document.getElementById('dlc').onclick=function(){ if(last) UI.downloadCSV(last.header,last.rows,'脱敏结果_'+Date.now()+'.csv'); };
+
+  // 文字模式
+  var msg2=document.getElementById('msg2');
+  document.getElementById('runTxt').onclick=function(){
+    var t=document.getElementById('txt').value;
+    if(!t.trim()){ UI.showErr(msg2,'先粘一段文字进来。'); return; }
+    var r=Tools.maskText(t);
+    var out=document.getElementById('out'); out.value=r.text; out.style.display='block';
+    UI.showOK(msg2,'完成：替换 '+r.count+' 处（身份证 / 手机号）。');
+  };
+  document.getElementById('copy').onclick=function(){
+    var out=document.getElementById('out');
+    if(!out.value){ return; }
+    out.select(); document.execCommand('copy');
+    UI.showOK(msg2,'已复制到剪贴板。');
+  };
+})();
+</script>
+</body>
+</html>
